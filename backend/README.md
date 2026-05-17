@@ -1,10 +1,12 @@
 # SignalGraph AI Backend
 
+Recommended Python version: `Python 3.10.20`.
+
 ## Setup
 
 ```bash
 cd backend
-python -m venv .venv
+python3.10 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env
@@ -19,7 +21,7 @@ uvicorn app.main:app --reload
 ## Seeding Data
 
 ```bash
-python app/seed_data.py
+python3.10 app/seed_data.py
 ```
 
 ## Running Tests

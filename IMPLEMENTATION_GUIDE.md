@@ -324,7 +324,7 @@ Purpose:
 
 Expected contents:
 
-- Base image: `python:3.11-slim` or compatible Python version.
+- Base image: `python:3.10-slim` or compatible Python 3.10 patch version.
 - Set working directory to `/app`.
 - Copy backend dependency file.
 - Install dependencies.

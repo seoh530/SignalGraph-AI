@@ -62,7 +62,7 @@ Frontend:
 Backend:
 
 - FastAPI
-- Python
+- Python 3.10.20
 - Pydantic
 - SQLAlchemy
 
