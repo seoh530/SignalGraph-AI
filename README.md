@@ -81,3 +81,15 @@ Automation / DevOps:
 - Docker
 - docker-compose
 - GitHub Actions
+
+## Running the Frontend
+
+Start the Phase 1 backend first, then run:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+The frontend reads `VITE_API_BASE_URL` and defaults to `http://localhost:8000`.
