@@ -43,11 +43,11 @@ export function GraphControls({
   return (
     <form
       onSubmit={handleSubmit}
-      className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm"
+      className="p-0"
     >
-      <div className="grid gap-3 md:grid-cols-[1fr_1fr_auto_auto] md:items-end">
+      <div className="grid gap-3 md:grid-cols-[130px_165px_46px_auto] md:items-end">
         <label className="grid gap-1.5">
-          <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+          <span className="text-xs font-semibold uppercase tracking-wide text-slate-300 drop-shadow-[0_2px_10px_rgba(0,0,0,0.75)]">
             Ticker
           </span>
           <input
@@ -55,11 +55,11 @@ export function GraphControls({
             value={tickerInput}
             onChange={(event) => setTickerInput(event.target.value)}
             placeholder="NVDA"
-            className="h-10 rounded-md border border-slate-300 px-3 text-sm font-semibold uppercase outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+            className="glass-input h-10 rounded-md px-3 text-sm font-semibold uppercase outline-none transition"
           />
         </label>
         <label className="grid gap-1.5">
-          <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+          <span className="text-xs font-semibold uppercase tracking-wide text-slate-300 drop-shadow-[0_2px_10px_rgba(0,0,0,0.75)]">
             Snapshot Date
           </span>
           <input
@@ -67,19 +67,19 @@ export function GraphControls({
             type="date"
             value={dateInput}
             onChange={(event) => setDateInput(event.target.value)}
-            className="h-10 rounded-md border border-slate-300 px-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+            className="glass-input h-10 rounded-md px-3 text-sm outline-none transition"
           />
         </label>
-        <div className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm">
-          <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+        <div className="px-1 py-2 text-sm">
+          <span className="text-xs font-semibold uppercase tracking-wide text-slate-400 drop-shadow-[0_2px_10px_rgba(0,0,0,0.75)]">
             Depth
           </span>
-          <p className="font-semibold text-ink">1</p>
+          <p className="font-semibold text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.75)]">1</p>
         </div>
         <button
           type="submit"
           disabled={isLoading}
-          className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-ink px-4 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-60"
+          className="inline-flex h-10 items-center justify-center gap-2 rounded-md border border-cyan-200/30 bg-transparent px-3 text-sm font-semibold text-cyan-100 shadow-none backdrop-blur-sm transition hover:border-cyan-200/70 hover:bg-cyan-300/18 hover:text-white hover:shadow-[0_0_22px_rgba(45,212,191,0.22)] disabled:cursor-not-allowed disabled:opacity-60"
         >
           <Search className="h-4 w-4" aria-hidden="true" />
           Load Graph

@@ -1,15 +1,24 @@
-import { useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Background,
   Controls,
   MarkerType,
   MiniMap,
   ReactFlow,
+  useEdgesState,
+  useNodesState,
   type Edge,
-  type Node
+  type Node,
+  type ReactFlowInstance
 } from "@xyflow/react";
-import type { GraphEdge, GraphNode, GraphResponse } from "../../types/graph";
-import { CompanyNode, type CompanyNodeData } from "./CompanyNode";
+import type { GraphEdge, GraphResponse } from "../../types/graph";
+import { CompanyNode } from "./CompanyNode";
+import {
+  getRootCenteredGraphBounds,
+  layoutGraphByRelationshipCategory,
+  layoutGraphFlat,
+  type GraphLayoutMode
+} from "./graphLayout";
 import {
   getEdgeOpacity,
   getEdgeWidth,
@@ -20,6 +29,8 @@ import {
 interface MarketGraphProps {
   graph: GraphResponse;
   selectedNodeId: string | null;
+  detailPanelOpen: boolean;
+  layoutMode: GraphLayoutMode;
   onNodeSelect: (nodeId: string) => void;
 }
 
@@ -30,101 +41,152 @@ const nodeTypes = {
 export function MarketGraph({
   graph,
   selectedNodeId,
+  detailPanelOpen,
+  layoutMode,
   onNodeSelect
 }: MarketGraphProps) {
-  const flowNodes = useMemo(() => buildFlowNodes(graph.nodes, graph.root.ticker), [graph]);
-  const flowEdges = useMemo(() => buildFlowEdges(graph.edges), [graph]);
+  const layoutNodes = useMemo(() => buildFlowNodes(graph, layoutMode), [graph, layoutMode]);
+  const rootCenteredBounds = useMemo(
+    () => getRootCenteredGraphBounds(layoutNodes),
+    [layoutNodes]
+  );
+  const [flowInstance, setFlowInstance] = useState<ReactFlowInstance | null>(null);
+  const [nodes, setNodes, onNodesChange] = useNodesState<Node>(
+    layoutNodes
+  );
+  const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>(
+    buildFlowEdges(graph.edges, layoutNodes)
+  );
+
+  useEffect(() => {
+    setNodes(layoutNodes);
+    setEdges(buildFlowEdges(graph.edges, layoutNodes));
+  }, [graph.edges, layoutNodes, setEdges, setNodes]);
+
+  useEffect(() => {
+    setNodes((currentNodes) =>
+      currentNodes.map((node) => ({
+        ...node,
+        selected: node.id === selectedNodeId
+      }))
+    );
+  }, [selectedNodeId, setNodes]);
+
+  const fitRootCenteredView = useCallback(
+    (duration = 260) => {
+      if (!flowInstance) {
+        return;
+      }
+
+      void flowInstance.fitBounds(rootCenteredBounds, {
+        padding: 0.16,
+        duration
+      });
+    },
+    [flowInstance, rootCenteredBounds]
+  );
+
+  useEffect(() => {
+    if (!flowInstance) {
+      return;
+    }
+
+    const animationFrame = window.requestAnimationFrame(() => {
+      fitRootCenteredView(0);
+    });
+    return () => window.cancelAnimationFrame(animationFrame);
+  }, [detailPanelOpen, fitRootCenteredView, flowInstance, graph.root.ticker, layoutMode]);
+
+  useEffect(() => {
+    function handleResize() {
+      fitRootCenteredView(0);
+    }
+
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, [fitRootCenteredView]);
 
   return (
-    <div className="h-[690px] overflow-hidden rounded-lg border border-slate-200 bg-white shadow-soft">
+    <div
+      className={`absolute bottom-0 top-[250px] overflow-hidden lg:left-[300px] lg:top-32 ${
+        detailPanelOpen ? "inset-x-0 lg:right-[450px]" : "inset-x-0 lg:right-0"
+      }`}
+    >
       <ReactFlow
-        nodes={flowNodes.map((node) => ({
-          ...node,
-          selected: node.id === selectedNodeId
-        }))}
-        edges={flowEdges}
+        key={`${graph.root.ticker}-${detailPanelOpen ? "panel" : "full"}`}
+        nodes={nodes}
+        edges={edges}
         nodeTypes={nodeTypes}
-        onNodeClick={(_, node) => onNodeSelect(node.id)}
-        fitView
-        fitViewOptions={{ padding: 0.18 }}
-        minZoom={0.35}
-        maxZoom={1.6}
+        onInit={(instance) => setFlowInstance(instance)}
+        onNodesChange={onNodesChange}
+        onEdgesChange={onEdgesChange}
+        onNodeClick={(_, node) => {
+          if (node.type === "company") {
+            if (node.id === graph.root.ticker) {
+              fitRootCenteredView();
+            }
+            onNodeSelect(node.id);
+          }
+        }}
+        nodesDraggable
+        nodesConnectable={false}
+        elementsSelectable
+        panOnDrag
+        panOnScroll
+        zoomOnScroll
+        zoomOnPinch
+        zoomOnDoubleClick={false}
+        minZoom={0.12}
+        maxZoom={1.25}
+        proOptions={{ hideAttribution: false }}
       >
-        <Background color="#e2e8f0" gap={22} />
-        <Controls position="bottom-left" />
+        <Background color="rgba(125, 211, 252, 0.18)" gap={24} />
+        <Controls
+          position="bottom-left"
+          className="!bottom-8 !left-6 overflow-hidden rounded-lg border border-slate-300/20 bg-slate-950/55 text-slate-100 backdrop-blur-xl"
+        />
         <MiniMap
           pannable
           zoomable
-          nodeColor={(node) => (node.id === graph.root.ticker ? "#2563eb" : "#94a3b8")}
-          maskColor="rgba(241, 245, 249, 0.72)"
+          className="!bottom-5 !right-5 !h-24 !w-32 hidden overflow-hidden rounded-lg border border-slate-300/20 bg-slate-950/50 opacity-80 backdrop-blur-xl xl:block"
+          nodeColor={(node) => (node.id === graph.root.ticker ? "#67e8f9" : "#94a3b8")}
+          maskColor="rgba(5, 7, 17, 0.58)"
         />
       </ReactFlow>
     </div>
   );
 }
 
-function buildFlowNodes(nodes: GraphNode[], rootTicker: string): Node<CompanyNodeData>[] {
-  const root = nodes.find((node) => node.ticker === rootTicker);
-  const neighbors = nodes.filter((node) => node.ticker !== rootTicker);
-  const radius = Math.max(260, neighbors.length * 25);
-
-  const positioned = nodes.map((node, index) => {
-    const isRoot = node.ticker === rootTicker;
-    const neighborIndex = Math.max(
-      0,
-      neighbors.findIndex((neighbor) => neighbor.ticker === node.ticker)
-    );
-    const angle = (2 * Math.PI * neighborIndex) / Math.max(neighbors.length, 1);
-
-    return {
-      id: node.id,
-      type: "company",
-      position: isRoot
-        ? { x: 0, y: 0 }
-        : {
-            x: Math.cos(angle) * radius + 40,
-            y: Math.sin(angle) * radius + 40
-          },
-      data: {
-        label: node.label,
-        ticker: node.ticker,
-        sector: node.sector,
-        industry: node.industry,
-        dailyChangePercent: node.daily_change_percent,
-        relationshipScore: node.relationship_score,
-        isRoot
-      }
-    };
-  });
-
-  if (!root && nodes.length > 0) {
-    positioned[0].position = { x: 0, y: 0 };
-  }
-
-  return positioned;
+function buildFlowNodes(graph: GraphResponse, layoutMode: GraphLayoutMode): Node[] {
+  return layoutMode === "grouped"
+    ? layoutGraphByRelationshipCategory(graph)
+    : layoutGraphFlat(graph);
 }
 
-function buildFlowEdges(edges: GraphEdge[]): Edge[] {
+function buildFlowEdges(edges: GraphEdge[], nodes: Node[]): Edge[] {
+  const nodeCenters = new Map(
+    nodes.map((node) => [
+      node.id,
+      node.position.x + (Number(node.data?.nodeWidth) || 208) / 2
+    ])
+  );
+
   return edges.map((edge) => {
     const color = getRelationshipColor(edge.relationship_category);
     const opacity = getEdgeOpacity(edge.market_attention_score);
     const activeTrigger = hasAttentionTrigger(edge);
+    const sourceCenterX = nodeCenters.get(edge.source) ?? 0;
+    const targetCenterX = nodeCenters.get(edge.target) ?? 0;
+    const targetIsRightOfSource = targetCenterX >= sourceCenterX;
 
     return {
       id: edge.id,
       source: edge.source,
       target: edge.target,
+      sourceHandle: targetIsRightOfSource ? "source-right" : "source-left",
+      targetHandle: targetIsRightOfSource ? "target-left" : "target-right",
       type: "smoothstep",
       animated: activeTrigger,
-      label: edge.label,
-      labelBgPadding: [8, 4],
-      labelBgBorderRadius: 6,
-      labelBgStyle: { fill: "#ffffff", fillOpacity: 0.88 },
-      labelStyle: {
-        fill: "#334155",
-        fontSize: 11,
-        fontWeight: 700
-      },
       markerEnd: {
         type: MarkerType.ArrowClosed,
         color

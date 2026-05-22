@@ -126,7 +126,23 @@ def build_graph_nodes(
                 "ticker": company.ticker,
                 "sector": company.sector,
                 "industry": company.industry,
+                "description": company.description,
                 "daily_change_percent": optional_float(daily_change),
+                "five_day_change_percent": optional_float(
+                    market_snapshot.five_day_change_percent
+                    if market_snapshot is not None
+                    else None
+                ),
+                "thirty_day_change_percent": optional_float(
+                    market_snapshot.thirty_day_change_percent
+                    if market_snapshot is not None
+                    else None
+                ),
+                "volume_change_percent": optional_float(
+                    market_snapshot.volume_change_percent
+                    if market_snapshot is not None
+                    else None
+                ),
                 "relationship_score": relationship_score,
             }
         )
@@ -170,6 +186,11 @@ def build_graph_edges(
                 ),
                 "attention_trigger": attention.attention_trigger if attention else None,
                 "trigger_summary": attention.trigger_summary if attention else None,
+                "news_count": attention.news_count if attention else None,
+                "event_count": attention.event_count if attention else None,
+                "co_movement_score": optional_float(
+                    attention.co_movement_score if attention else None
+                ),
                 "confidence_score": optional_float(relationship.confidence_score),
                 "is_curated": relationship.is_curated,
                 "is_verified": relationship.is_verified,

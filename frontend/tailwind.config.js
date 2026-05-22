@@ -4,10 +4,10 @@ export default {
   theme: {
     extend: {
       colors: {
-        ink: "#18212f",
-        graphite: "#435064",
-        panel: "#ffffff",
-        surface: "#f5f7fb"
+        ink: "#eef4ff",
+        graphite: "#aab7d2",
+        panel: "#0c1226",
+        surface: "#050711"
       },
       boxShadow: {
         soft: "0 18px 45px rgba(31, 41, 55, 0.10)"
