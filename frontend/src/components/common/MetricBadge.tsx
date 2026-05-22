@@ -8,10 +8,10 @@ export function MetricBadge({ label, value, suffix = "" }: MetricBadgeProps) {
   const isPositive = typeof value === "number" && value > 0;
   const isNegative = typeof value === "number" && value < 0;
   const tone = isPositive
-    ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+    ? "border-emerald-300/30 bg-emerald-300/10 text-emerald-200"
     : isNegative
-      ? "border-red-200 bg-red-50 text-red-700"
-      : "border-slate-200 bg-slate-50 text-slate-700";
+      ? "border-rose-300/30 bg-rose-300/10 text-rose-200"
+      : "border-slate-300/25 bg-white/5 text-slate-200";
   const display =
     typeof value === "number"
       ? `${value > 0 ? "+" : ""}${value.toFixed(2)}${suffix}`
@@ -19,7 +19,7 @@ export function MetricBadge({ label, value, suffix = "" }: MetricBadgeProps) {
 
   return (
     <div className={`inline-flex items-center gap-2 rounded-md border px-2.5 py-1 text-xs font-semibold ${tone}`}>
-      <span className="text-slate-500">{label}</span>
+      <span className="text-slate-400">{label}</span>
       <span>{display}</span>
     </div>
   );
